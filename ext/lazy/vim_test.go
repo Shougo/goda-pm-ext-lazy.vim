@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -17,6 +18,11 @@ import (
 // the errors to $GODA_PM_TEST_RESULT. It skips the test without Vim.
 func runVim(t *testing.T, script string) string {
 	t.Helper()
+	if runtime.GOOS == "windows" {
+		// The vim of the runner is that of Git for Windows (MSYS2): it
+		// takes C:\... for a relative path.
+		t.Skip("no Vim for Windows")
+	}
 	vim, err := exec.LookPath("vim")
 	if err != nil {
 		t.Skip("no vim")
