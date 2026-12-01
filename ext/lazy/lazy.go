@@ -41,8 +41,9 @@ var stateLines = []string{
 	"augroup goda_pm-ext-lazy-on_event",
 	"augroup END",
 	"let g:goda_pm#ext#_called_vim = {}",
-	"if has('nvim')",
+	// Out of has('nvim'): the lines of on_lua set it in Vim too.
 	"let g:goda_pm#ext#_on_lua_plugins = {}",
+	"if has('nvim')",
 	"let g:goda_pm#ext#_called_lua = {}",
 	"lua <<END",
 	"table.insert(package.loaders, 1, (function()",

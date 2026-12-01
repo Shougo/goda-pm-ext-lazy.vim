@@ -2,17 +2,21 @@ package lazy
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Shougo/goda-pm.vim/pm"
 )
 
-// TestGenerate runs testdata/generate.vim in Vim, with the runtime of
-// goda-pm.vim (its helpers) from the module cache: the dummy commands,
-// mappings and on_lua lines the Vim script makes.
-func TestGenerate(t *testing.T) {
+// runVim runs Vim with the runtime of this repository and of goda-pm.vim
+// (its helpers, from the module cache), and the script; the script writes
+// the errors to $GODA_PM_TEST_RESULT. It skips the test without Vim.
+func runVim(t *testing.T, script string) string {
+	t.Helper()
 	vim, err := exec.LookPath("vim")
 	if err != nil {
 		t.Skip("no vim")
@@ -23,10 +27,6 @@ func TestGenerate(t *testing.T) {
 	}
 	pmDir := strings.TrimSpace(string(out))
 	root, err := filepath.Abs(filepath.Join("..", ".."))
-	if err != nil {
-		t.Fatal(err)
-	}
-	script, err := filepath.Abs(filepath.Join("testdata", "generate.vim"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,64 @@ func TestGenerate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("no result: %v %s", err, stderr.String())
 	}
-	if s := strings.TrimSpace(string(b)); s != "" {
+	return strings.TrimSpace(string(b))
+}
+
+// vimLinesHost gives the lines of on_lua as Vim script makes them.
+type vimLinesHost struct{ fakeHost }
+
+func (h *vimLinesHost) Call(ctx context.Context, fn string, args ...any) (any, error) {
+	if fn == "goda_pm#ext#lazy#_generate_on_lua" {
+		var lines []any
+		for _, m := range args[0].(pm.Plugin).Strings("on_lua") {
+			lines = append(lines, "let g:goda_pm#ext#_on_lua_plugins['"+m+"'] = v:true")
+		}
+		return lines, nil
+	}
+	return h.fakeHost.Call(ctx, fn, args...)
+}
+
+// TestStateLinesInVim sources the lines MakeState gives in Vim: those of
+// on_lua too (in Vim, where the Lua loader is not).
+func TestStateLinesInVim(t *testing.T) {
+	r, err := MakeState(context.Background(), &vimLinesHost{}, []pm.Plugin{
+		{"name": "lua", "on_lua": "mod"},
+		{"name": "cmd", "on_cmd": "Foo", "on_event": "MyEvent"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	state := filepath.Join(dir, "state.vim")
+	if err := os.WriteFile(state, []byte(strings.Join(r.StateLines, "\n")+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	script := filepath.Join(dir, "test.vim")
+	if err := os.WriteFile(script, []byte(`try
+  source `+state+`
+  call assert_equal({'mod': v:true}, g:goda_pm#ext#_on_lua_plugins)
+catch
+  call add(v:errors, v:exception .. ' ' .. v:throwpoint)
+endtry
+call writefile(v:errors, $GODA_PM_TEST_RESULT)
+qall!
+`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if s := runVim(t, script); s != "" {
+		t.Errorf("errors:\n%s", s)
+	}
+}
+
+// TestGenerate runs testdata/generate.vim in Vim, with the runtime of
+// goda-pm.vim (its helpers) from the module cache: the dummy commands,
+// mappings and on_lua lines the Vim script makes.
+func TestGenerate(t *testing.T) {
+	script, err := filepath.Abs(filepath.Join("testdata", "generate.vim"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := runVim(t, script); s != "" {
 		t.Errorf("errors:\n%s", s)
 	}
 }
