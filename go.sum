@@ -1,4 +1,4 @@
-github.com/Shougo/goda-pm.vim v0.5.0 h1:dNh9Qu0l6Lmb7sEMFj7zUWHNxpcYa9JyF8eHIm5eFlg=
-github.com/Shougo/goda-pm.vim v0.5.0/go.mod h1:VLPsF0x7WJYfUVYLlv0NuVjwPPAcsjHAiaIEhvkjvCg=
-github.com/Shougo/goda.vim v0.15.0 h1:jA7AytAS7eJPDzkIIvevQvJw+AQnaOGFohjzoVF3m7Y=
-github.com/Shougo/goda.vim v0.15.0/go.mod h1:ohGPksso9XrqpdVRLS3TzoUtz2x3yMT8x+x+MnMpbM8=
+github.com/Shougo/goda-pm.vim v0.5.2 h1:6YWjwkhAumMyalgRh8rKtVPl6EO40+lBqBjwGsSP2M0=
+github.com/Shougo/goda-pm.vim v0.5.2/go.mod h1:WWr0ax8gd9OgMGKwFuJ/MgClB3qjVS8wjgOKPX808Bc=
+github.com/Shougo/goda.vim v0.17.0 h1:vgahiJksBIa4487cN0LyYLIFxzvZY9myNMfrv68tWT8=
+github.com/Shougo/goda.vim v0.17.0/go.mod h1:ohGPksso9XrqpdVRLS3TzoUtz2x3yMT8x+x+MnMpbM8=
