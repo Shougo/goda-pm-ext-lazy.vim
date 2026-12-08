@@ -40,7 +40,7 @@ func runVim(t *testing.T, script string) string {
 	cmd := exec.Command(vim, "-u", "NONE", "-i", "NONE", "-N", "-n", "-es",
 		"--cmd", "set runtimepath^="+strings.ReplaceAll(root, ",", `\,`)+","+strings.ReplaceAll(pmDir, ",", `\,`),
 		"-S", script)
-	cmd.Env = append(os.Environ(), "GODA_PM_TEST_RESULT="+result)
+	cmd.Env = append(environ(), "GODA_PM_TEST_RESULT="+result)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
@@ -110,4 +110,21 @@ func TestGenerate(t *testing.T) {
 	if s := runVim(t, script); s != "" {
 		t.Errorf("errors:\n%s", s)
 	}
+}
+
+// environ is that of the test without the variables of a Vim or a Neovim
+// it may run in (a terminal of it, goda-term-ui-shell.vim): their runtime
+// ($VIMRUNTIME of Neovim for Vim, say) would be that of the editor of the
+// test, without its syntax and highlights.
+func environ() []string {
+	var env []string
+	for _, e := range os.Environ() {
+		name, _, _ := strings.Cut(e, "=")
+		switch name {
+		case "VIM", "VIMRUNTIME", "MYVIMRC", "VIMINIT", "NVIM", "NVIM_LISTEN_ADDRESS":
+			continue
+		}
+		env = append(env, e)
+	}
+	return env
 }
