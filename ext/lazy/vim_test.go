@@ -112,6 +112,19 @@ func TestGenerate(t *testing.T) {
 	}
 }
 
+// TestSourceEvents runs testdata/source_events.vim in Vim: an event is
+// fired again after its lazy plugins are sourced only when they add
+// autocommands for it.
+func TestSourceEvents(t *testing.T) {
+	script, err := filepath.Abs(filepath.Join("testdata", "source_events.vim"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := runVim(t, script); s != "" {
+		t.Errorf("errors:\n%s", s)
+	}
+}
+
 // environ is that of the test without the variables of a Vim or a Neovim
 // it may run in (a terminal of it, goda-term-ui-shell.vim): their runtime
 // ($VIMRUNTIME of Neovim for Vim, say) would be that of the editor of the

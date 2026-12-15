@@ -90,7 +90,8 @@ function s:source_events(event, plugins) abort
   let g:goda_pm#ext#lazy#sourced_events[a:event] = v:true
 
   const new_autocmd = already_sourced ? ''
-        \ : ('autocmd ' .. (has_event ? '' : 'User '))->execute()
+        \ : ('autocmd ' .. (has_event ? '' : 'User ') .. a:event)
+        \   ->execute()
 
   if a:event ==# 'InsertCharPre'
     " Queue this key again
