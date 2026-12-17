@@ -514,11 +514,12 @@ function goda_pm#ext#lazy#_generate_dummy_mappings(plugin) abort
             \ mapping->substitute('<', '<lt>', 'g')->string(),
             \ a:plugin.name->string())
       for mode in modes
-        let escape = has('nvim') ? "\<C-\>\<C-n>" : "\<C-l>N"
+        " NOTE: CTRL-\ CTRL-N leaves Terminal-Job mode in Vim too, whatever
+        " 'termwinkey' is.
         let raw_map = mode.'noremap <unique><silent> '.mapping
               \ .. (mode ==# 'c' ? " \<C-r>=" :
               \     mode ==# 'i' ? " \<C-o>:call " :
-              \     mode ==# 't' ? " " .. escape .. ":call " :
+              \     mode ==# 't' ? " \<C-\>\<C-n>:call " :
               \     " :\<C-u>call ")
               \ .. prefix .. mode->string() .. ')<CR>'
 
