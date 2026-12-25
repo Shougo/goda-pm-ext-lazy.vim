@@ -125,3 +125,15 @@ func TestSourceEvents(t *testing.T) {
 		t.Errorf("errors:\n%s", s)
 	}
 }
+
+// TestOnCmd runs testdata/on_cmd.vim in Vim: a lazy command gets its range
+// and its count the first time too, and on_lua takes a submodule.
+func TestOnCmd(t *testing.T) {
+	script, err := filepath.Abs(filepath.Join("testdata", "on_cmd.vim"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := runVim(t, script); s != "" {
+		t.Errorf("errors:\n%s", s)
+	}
+}

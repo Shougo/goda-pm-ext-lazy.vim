@@ -165,7 +165,7 @@ function goda_pm#ext#lazy#_on_lua(name, mod_root) abort
   " Prevent infinite loop
   let g:goda_pm#ext#_called_lua[a:mod_root] = v:true
 
-  call goda_pm#source(s:get_index().by_lua->get(a:mod_root, []))
+  call s:source(s:get_index().by_lua->get(a:mod_root, []))
 endfunction
 
 function goda_pm#ext#lazy#_on_pre_cmd(command) abort
@@ -197,10 +197,20 @@ function goda_pm#ext#lazy#_on_pre_cmd(command) abort
     endfor
   endif
 
-  call goda_pm#source(plugins)
+  call s:source(plugins)
 endfunction
 
-function goda_pm#ext#lazy#_on_cmd(command, name, args, bang, line1, line2) abort
+" Source {plugins}; goda_pm#source() of an empty list sources all of them.
+function s:source(plugins) abort
+  if !a:plugins->empty()
+    call goda_pm#source(a:plugins)
+  endif
+endfunction
+
+" The dummy command {command} of the plugin {name}: {range} is <range>, the
+" number of the lines given (-1: a state made before it was told).
+function goda_pm#ext#lazy#_on_cmd(
+      \ command, name, args, bang, line1, line2, range = -1) abort
   const check_command = ':' .. a:command
 
   if check_command->exists() == 2
@@ -215,7 +225,9 @@ function goda_pm#ext#lazy#_on_cmd(command, name, args, bang, line1, line2) abort
     return
   endif
 
-  const range = (a:line1 ==# a:line2) ? '' :
+  const range = a:range == 0 ? '' :
+        \ a:range == 1 ? a:line1 :
+        \ (a:range < 0 && a:line1 ==# a:line2) ? '' :
         \ (a:line1 ==# "'<"->line() && a:line2 ==# "'>"->line()) ?
         \ "'<,'>" : a:line1 .. ',' .. a:line2
 
@@ -339,8 +351,9 @@ function! s:build_index() abort
       call add(idx.by_cmd[lower_cmd], plugin)
     endfor
 
-    " by_lua (keyed by on_lua entry as-is, matching _on_lua's a:mod_root)
-    for mod in plugin->get('on_lua', [])->goda_pm#util#_convert2list()
+    " by_lua (keyed by the root of the on_lua entry, matching _on_lua's
+    " a:mod_root)
+    for mod in s:lua_roots(plugin)
       if !idx.by_lua->has_key(mod)
         let idx.by_lua[mod] = []
       endif
@@ -461,7 +474,8 @@ function goda_pm#ext#lazy#_generate_dummy_commands(plugin) abort
           \ .. '-complete=custom,goda_pm#ext#lazy#_dummy_complete'
           \ .. ' -bang -bar -range -nargs=* ' .. name
           \ .. printf(" call goda_pm#ext#lazy#_on_cmd(%s, %s, <q-args>,
-          \  '<bang>'->expand(), '<line1>'->expand(), '<line2>'->expand())",
+          \  '<bang>'->expand(), '<line1>'->expand(), '<line2>'->expand(),
+          \  '<range>'->expand())",
           \   name->string(), a:plugin.name->string())
 
     call add(dummys, name)
@@ -534,10 +548,15 @@ function goda_pm#ext#lazy#_generate_dummy_mappings(plugin) abort
         \   stateLines: state_lines,
         \ }
 endfunction
-function goda_pm#ext#lazy#_generate_on_lua(plugin) abort
-  return a:plugin.on_lua
+" The roots of the modules of on_lua ("foo" of "foo.bar").
+function s:lua_roots(plugin) abort
+  return a:plugin->get('on_lua', [])
         \ ->goda_pm#util#_convert2list()
         \ ->map({ _, val -> val->matchstr('^[^./]\+') })
+        \ ->goda_pm#util#_uniq()
+endfunction
+function goda_pm#ext#lazy#_generate_on_lua(plugin) abort
+  return s:lua_roots(a:plugin)
         \ ->map({ _, mod ->
         \   printf("let g:goda_pm#ext#_on_lua_plugins[%s] = v:true",
         \          mod->string())
